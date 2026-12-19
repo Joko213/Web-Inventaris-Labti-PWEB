@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { getInventaris } from "@/lib/api";
+import ModalPinjam from "@/components/ModalPinjam";
 
 const KATEGORI_LIST = [
   "Semua",
@@ -24,7 +25,8 @@ export default function HomePage() {
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [infoMessage, setInfoMessage] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
+  const [selectedItem, setSelectedItem] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -56,9 +58,13 @@ export default function HomePage() {
   }, [kategori, search]);
 
   function handlePilihPinjam(item) {
-    setInfoMessage(
-      `Item dipilih: [${item.kode_barang}] ${item.nama_item}. Form modal pengajuan akan dihubungkan pada Step 1.4.`
-    );
+    setSuccessMessage("");
+    setSelectedItem(item);
+  }
+
+  function handlePinjamSuccess(message) {
+    setSelectedItem(null);
+    setSuccessMessage(message);
   }
 
   return (
@@ -73,9 +79,9 @@ export default function HomePage() {
         </div>
       </div>
 
-      {infoMessage && (
-        <div className="alert alert-info" role="status">
-          {infoMessage}
+      {successMessage && (
+        <div className="alert alert-success" role="status">
+          {successMessage}
         </div>
       )}
 
@@ -152,6 +158,14 @@ export default function HomePage() {
             );
           })}
         </div>
+      )}
+
+      {selectedItem && (
+        <ModalPinjam
+          item={selectedItem}
+          onClose={() => setSelectedItem(null)}
+          onSuccess={handlePinjamSuccess}
+        />
       )}
     </div>
   );
