@@ -1,0 +1,8 @@
+# File sistem & editor di root proyek
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Dokumen internal development
+docs/BLUEPRINT.md
