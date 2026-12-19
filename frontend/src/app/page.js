@@ -1,69 +1,158 @@
-import Image from "next/image";
-import styles from "./page.module.css";
+"use client";
 
-export default function Home() {
+import { useEffect, useState } from "react";
+import { getInventaris } from "@/lib/api";
+
+const KATEGORI_LIST = [
+  "Semua",
+  "Alat Praktikum",
+  "Jaringan",
+  "Multimedia",
+  "Ruangan",
+];
+
+function getStatusBadgeClass(status) {
+  if (status === "Tersedia") return "badge badge-success";
+  if (status === "Dipinjam") return "badge badge-warning";
+  if (status === "Maintenance") return "badge badge-danger";
+  return "badge badge-neutral";
+}
+
+export default function HomePage() {
+  const [items, setItems] = useState([]);
+  const [kategori, setKategori] = useState("Semua");
+  const [search, setSearch] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [infoMessage, setInfoMessage] = useState("");
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadInventaris() {
+      setLoading(true);
+      setError("");
+      try {
+        const res = await getInventaris({ kategori, search });
+        if (active) {
+          setItems(res.data || []);
+        }
+      } catch (err) {
+        if (active) {
+          setError(err.message || "Gagal memuat data inventaris.");
+        }
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    }
+
+    loadInventaris();
+
+    return () => {
+      active = false;
+    };
+  }, [kategori, search]);
+
+  function handlePilihPinjam(item) {
+    setInfoMessage(
+      `Item dipilih: [${item.kode_barang}] ${item.nama_item}. Form modal pengajuan akan dihubungkan pada Step 1.4.`
+    );
+  }
+
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className={styles.intro}>
-          <h1>
-            To get started, edit the{" "}
-            <code className={styles.code}>page.js</code> file.
-          </h1>
-          <p>
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <div>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Katalog Inventaris &amp; Ruang Lab</h1>
+          <p className="page-subtitle">
+            Cek ketersediaan alat praktikum dan ruang laboratorium sebelum
+            mengajukan peminjaman.
           </p>
         </div>
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className={styles.secondary}
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      </div>
+
+      {infoMessage && (
+        <div className="alert alert-info" role="status">
+          {infoMessage}
         </div>
-      </main>
+      )}
+
+      {error && (
+        <div className="alert alert-error" role="alert">
+          {error}
+        </div>
+      )}
+
+      <div className="toolbar">
+        <div className="search-box">
+          <input
+            type="search"
+            className="search-input"
+            placeholder="Cari nama item atau kode barang..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            aria-label="Cari nama item atau kode barang"
+          />
+        </div>
+
+        <div className="filter-pills" role="group" aria-label="Filter kategori">
+          {KATEGORI_LIST.map((kat) => (
+            <button
+              key={kat}
+              type="button"
+              className={`filter-btn${kategori === kat ? " active" : ""}`}
+              onClick={() => setKategori(kat)}
+            >
+              {kat}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="loading-state">Memuat daftar inventaris...</div>
+      ) : items.length === 0 ? (
+        <div className="empty-state">
+          Tidak ada alat atau ruangan yang sesuai dengan pencarian Anda.
+        </div>
+      ) : (
+        <div className="catalog-grid">
+          {items.map((item) => {
+            const isMaintenance = item.status_ketersediaan === "Maintenance";
+
+            return (
+              <article key={item.id_inventaris} className="card">
+                <div>
+                  <div className="card-top">
+                    <span className="card-code">{item.kode_barang}</span>
+                    <span className={getStatusBadgeClass(item.status_ketersediaan)}>
+                      {item.status_ketersediaan}
+                    </span>
+                  </div>
+                  <h2 className="card-title">{item.nama_item}</h2>
+                  <p className="card-category">{item.kategori}</p>
+                  <p className="card-desc">
+                    {item.deskripsi || "Tidak ada deskripsi tambahan."}
+                  </p>
+                </div>
+
+                <div className="card-footer">
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    disabled={isMaintenance}
+                    onClick={() => handlePilihPinjam(item)}
+                  >
+                    {isMaintenance ? "Maintenance" : "Pinjam"}
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
